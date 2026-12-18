@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emberfall — Duel of the Ninth Tide</title>
+<style>
+  :root{
+    --ink:#fff7e8; --muted:#cdbfa8; --gold:#f4c95d; --ember:#ff7a3d; --tide:#38b6ff;
+    --thorn:#62d98b; --star:#b18cff; --panel:rgba(16,18,34,.82); --line:rgba(244,201,93,.38);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:#070914;color:var(--ink);
+    font-family:Georgia,'Times New Roman',serif}
+  body{background:#070914}
+  body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+    background:
+      linear-gradient(180deg,rgba(5,7,20,.72),rgba(5,7,20,.55) 42%,rgba(5,7,20,.82)),
+      url('assets/ember.jpg') left top/58% auto no-repeat,
+      url('assets/tide.jpg') right bottom/62% auto no-repeat,
+      radial-gradient(900px 560px at 85% 110%,rgba(56,182,255,.28),transparent 62%),
+      linear-gradient(160deg,#12142b,#0a0d22 52%,#160f24);
+    filter:saturate(1.08)}
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.55;
+    background-image:radial-gradient(1.5px 1.5px at 12% 22%,#ffe9b0 50%,transparent 51%),
+      radial-gradient(1px 1px at 32% 8%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 67% 16%,#bfe6ff 50%,transparent 51%),
+      radial-gradient(1px 1px at 84% 34%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 45% 88%,#ffd9a0 50%,transparent 51%),
+      radial-gradient(1px 1px at 92% 78%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 6% 66%,#cfeaff 50%,transparent 51%)}
+  #app{position:relative;z-index:1;height:100%;max-width:1360px;margin:0 auto;padding:10px 18px 8px;display:flex;flex-direction:column}
+  .topbar{display:flex;align-items:center;gap:14px;min-height:42px}
+  .brand{font-size:27px;letter-spacing:.26em;font-weight:800;background:linear-gradient(180deg,#fff3c4,#f4c95d 55%,#b97e1e);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 10px rgba(244,201,93,.35))}
+  .brand small{display:block;font-size:10px;letter-spacing:.34em;color:var(--muted);margin-top:1px}
+  .turnpill{margin-left:auto;padding:7px 16px;border:1px solid var(--line);border-radius:999px;background:var(--panel);
+    font-size:14px;letter-spacing:.12em}
+  .turnpill b{color:var(--gold)}
+  button{font-family:inherit;cursor:pointer}
+  .iconbtn{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:17px}
+  .iconbtn:hover{border-color:var(--gold);color:var(--gold)}
+  .heroRow{display:flex;align-items:center;gap:14px;padding:2px 4px}
+  .portrait{width:54px;height:54px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;font-size:34px;
+    border:2px solid var(--gold);box-shadow:0 0 0 4px rgba(244,201,93,.14),0 10px 28px rgba(0,0,0,.5);position:relative}
+  .portrait.enemy{background:url('assets/tide.jpg') 72% 34%/340% auto;color:transparent}
+  .portrait.player{background:url('assets/ember.jpg') 52% 26%/340% auto;color:transparent}
+  .portrait.targetable{cursor:pointer;animation:pulse 1s infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 4px rgba(255,90,60,.25),0 0 24px rgba(255,90,60,.65)}50%{box-shadow:0 0 0 9px rgba(255,90,60,.12),0 0 40px rgba(255,90,60,.95)}}
+  .heroMeta{min-width:230px}
+  .heroName{font-size:20px;font-weight:700;letter-spacing:.06em}
+  .heroName span{color:var(--muted);font-size:13px;letter-spacing:.18em;margin-left:8px}
+  .hpbar{height:14px;width:250px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.25);border-radius:999px;overflow:hidden;margin-top:5px}
+  .hpfill{height:100%;background:linear-gradient(90deg,#ff5a3c,#ffb03a);border-radius:999px;transition:width .5s ease}
+  .hpfill.blue{background:linear-gradient(90deg,#1d8fe0,#7dd7ff)}
+  .hptext{font-size:14px;color:var(--muted);margin-top:3px}
+  .hptext b{color:#fff;font-size:16px}
+  .shield{color:#9fdcff}
+  .energy{display:flex;gap:5px;align-items:center;margin-left:6px}
+  .orb{width:17px;height:17px;transform:rotate(45deg);border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.10);border-radius:4px}
+  .orb.on{background:linear-gradient(135deg,#ffe9a8,#f59b23);box-shadow:0 0 12px rgba(245,155,35,.85)}
+  .energyLabel{font-size:12px;letter-spacing:.2em;color:var(--muted);margin-right:4px}
+  .pile{margin-left:auto;text-align:center;color:var(--muted);font-size:12px;letter-spacing:.14em}
+  .pile b{display:block;font-size:21px;color:var(--ink)}
+  .enemyHand{display:flex;gap:6px;margin-left:18px}
+  .cardback{width:38px;height:54px;border-radius:7px;border:1px solid var(--line);
+    background:repeating-linear-gradient(45deg,#26315f 0 6px,#1a2145 6px 12px);display:grid;place-items:center;color:var(--gold);font-size:18px;
+    box-shadow:0 6px 14px rgba(0,0,0,.45)}
+  .board{flex:1;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:2px 70px;position:relative}
+  .board::before{content:"";position:absolute;inset:2px 18px;border:1.5px solid rgba(244,201,93,.34);border-radius:50%;
+    background:radial-gradient(ellipse at center,rgba(244,201,93,.14),rgba(10,14,34,.42) 58%,rgba(5,7,20,.18) 78%);
+    box-shadow:inset 0 0 70px rgba(0,0,0,.62),0 0 44px rgba(244,201,93,.10)}
+  .lane{display:flex;justify-content:center;gap:26px;min-height:166px;position:relative;z-index:1}
+  .slot{width:124px;height:166px;border-radius:16px;border:1.5px dashed rgba(255,247,232,.22);
+    background:rgba(255,255,255,.035);display:grid;place-items:center;color:rgba(255,247,232,.30);font-size:30px}
+  .divider{display:flex;align-items:center;gap:14px;color:var(--gold);letter-spacing:.4em;font-size:11px;position:relative;z-index:1}
+  .divider::before,.divider::after{content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,var(--line),transparent)}
+  .card{width:124px;height:166px;border-radius:15px;padding:7px;position:relative;flex:0 0 auto;overflow:hidden;
+    border:2px solid #e8c877;color:#fff;
+    box-shadow:0 16px 34px rgba(0,0,0,.62),inset 0 0 0 2px rgba(58,35,4,.85),inset 0 0 22px rgba(0,0,0,.45);
+    transition:transform .18s ease,box-shadow .18s ease;display:flex;flex-direction:column}
+  .card::before{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;
+    background:linear-gradient(115deg,transparent 32%,rgba(255,255,255,.20) 46%,transparent 60%);transform:translateX(-70%);transition:transform .7s ease}
+  .card:hover::before{transform:translateX(70%)}
+  .card::after{content:"◆";position:absolute;bottom:3px;left:50%;transform:translateX(-50%);font-size:8px;color:rgba(255,233,168,.85);z-index:2}
+  .card.ember{background:linear-gradient(165deg,#ffb03a,#e85d2a 48%,#7c2410)}
+  .card.tide{background:linear-gradient(165deg,#7dd7ff,#1d8fe0 48%,#0b3d6e)}
+  .card.thorn{background:linear-gradient(165deg,#a8efb8,#2f9e5f 48%,#0f4d2c)}
+  .card.star{background:linear-gradient(165deg,#d3baff,#7a4fd0 48%,#33145f)}
+  .card .cost{position:absolute;top:-9px;left:-9px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+    background:radial-gradient(circle at 35% 30%,#fff3c4,#f59b23 60%,#a85b00);color:#3a1d00;font-weight:800;font-size:18px;
+    border:2px solid #fff2cf;box-shadow:0 4px 12px rgba(0,0,0,.5);z-index:2}
+  .card .art{height:50px;border-radius:9px;position:relative;flex:0 0 auto;
+    background-size:230% auto;background-repeat:no-repeat;border:1.5px solid rgba(232,200,119,.85);
+    box-shadow:inset 0 0 18px rgba(0,0,0,.55),0 3px 10px rgba(0,0,0,.4)}
+  .card .art i{position:absolute;right:3px;bottom:3px;width:21px;height:21px;border-radius:50%;display:grid;place-items:center;
+    font-style:normal;font-size:12px;background:rgba(8,10,24,.72);border:1px solid rgba(232,200,119,.8);color:#ffe9a8}
+  .card.ember .art{background-image:url('assets/ember.jpg')}
+  .card.tide .art{background-image:url('assets/tide.jpg')}
+  .card.thorn .art{background-image:url('assets/thorn.jpg')}
+  .card.star .art{background-image:url('assets/star.jpg')}
+  .card .name{font-weight:800;font-size:14.5px;line-height:1.1;margin-top:5px;min-height:30px;text-shadow:0 2px 6px rgba(0,0,0,.7)}
+  .card .name small{display:block;font-weight:400;font-size:11px;opacity:.88;letter-spacing:.14em;margin-top:1px}
+  .card .text{font-size:10.8px;line-height:1.32;background:linear-gradient(180deg,rgba(255,247,232,.92),rgba(238,220,182,.92));color:#33240d;border:1px solid rgba(120,84,20,.55);border-radius:8px;padding:4px 7px;flex:0 1 auto;max-height:48px;overflow:hidden;box-shadow:inset 0 0 12px rgba(150,105,30,.25)}
+  .card .stats{display:flex;justify-content:space-between;margin-top:auto;padding-top:5px;font-weight:800;font-size:17px}
+  .card .stats span{background:radial-gradient(circle at 35% 30%,#3a3f66,#10142b 70%);border:1.5px solid #e8c877;border-radius:999px;padding:1px 10px;box-shadow:0 3px 9px rgba(0,0,0,.5)}
+  .card .kw{position:absolute;top:6px;right:7px;font-size:9.5px;letter-spacing:.16em;background:rgba(0,0,0,.45);
+    padding:2px 7px;border-radius:999px;border:1px solid rgba(255,255,255,.4)}
+  .card.ready{cursor:pointer;box-shadow:0 14px 30px rgba(0,0,0,.55),0 0 22px rgba(98,217,139,.75)}
+  .card.ready:hover{transform:translateY(-6px) scale(1.03)}
+  .card.selected{outline:3px solid #ff5a3c;transform:translateY(-8px) scale(1.05)}
+  .card.targetable{cursor:pointer;animation:pulse 1s infinite}
+  .card.spent{filter:saturate(.45) brightness(.72)}
+  .card.hurt .stats .hp{background:#8f1d10}
+  .hand{display:flex;justify-content:center;gap:10px;min-height:172px;align-items:flex-end;padding-top:4px}
+  .hand .card{width:120px;height:166px}
+  .hand .card.playable{cursor:pointer;box-shadow:0 14px 30px rgba(0,0,0,.55),0 0 20px rgba(244,201,93,.8)}
+  .hand .card:nth-child(1){transform:rotate(-3.5deg) translateY(5px)}
+  .hand .card:nth-child(2){transform:rotate(-1.6deg) translateY(1px)}
+  .hand .card:nth-child(4){transform:rotate(1.6deg) translateY(1px)}
+  .hand .card:nth-child(5){transform:rotate(3.5deg) translateY(5px)}
+  .hand .card:nth-child(6){transform:rotate(5deg) translateY(9px)}
+  .hand .card:nth-child(7){transform:rotate(6.5deg) translateY(13px)}
+  .hand .card.playable:hover{transform:translateY(-18px) scale(1.09) rotate(0deg);z-index:5}
+  .hand .card.unplayable{filter:saturate(.4) brightness(.66)}
+  .hand .key{position:absolute;bottom:-8px;right:-6px;background:#10142b;border:1px solid var(--line);color:var(--gold);
+    border-radius:6px;font-size:11px;padding:1px 6px;z-index:2}
+  .controls{display:flex;align-items:center;gap:14px;min-height:44px}
+  #log{flex:1;color:var(--muted);font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #log b{color:var(--gold)}
+  #endTurn{border:2px solid #fff2cf;border-radius:999px;padding:10px 30px;font-size:18px;font-weight:800;letter-spacing:.14em;
+    color:#3a1d00;background:linear-gradient(180deg,#ffe9a8,#f59b23);box-shadow:0 10px 26px rgba(245,155,35,.4)}
+  #endTurn:hover{filter:brightness(1.08)}
+  #endTurn:disabled{filter:grayscale(.7) brightness(.65);cursor:default}
+  .hint{font-size:12px;color:var(--muted);letter-spacing:.08em}
+  .overlay{position:fixed;inset:0;display:grid;place-items:center;background:rgba(4,6,18,.62);backdrop-filter:blur(3px);z-index:20}
+  .overlay[hidden]{display:none}
+  .panel{text-align:center;max-width:760px;padding:34px 48px;border:1px solid var(--line);border-radius:26px;
+    background:linear-gradient(180deg,rgba(10,12,30,.78),rgba(10,12,30,.94) 62%),url('assets/ember.jpg') center 18%/cover;box-shadow:0 30px 80px rgba(0,0,0,.75),inset 0 0 0 1px rgba(244,201,93,.25)}
+  .panel h1{margin:0;font-size:66px;letter-spacing:.22em;background:linear-gradient(180deg,#fff6d8,#f4c95d 55%,#a86f14);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 22px rgba(244,201,93,.45))}
+  .panel h2{margin:6px 0 0;font-size:17px;letter-spacing:.42em;color:var(--muted);font-weight:400}
+  .panel p{color:#e9dcc2;font-size:16.5px;line-height:1.65;margin:18px auto 6px;max-width:600px}
+  .fan{display:flex;justify-content:center;margin:16px 0 4px}
+  .fan .card{width:104px;height:142px;margin:0 -12px}.fan .card .text{display:none}.fan .card .name{min-height:40px}
+  .fan .card:nth-child(1){transform:rotate(-13deg) translateY(12px)}
+  .fan .card:nth-child(2){transform:rotate(-4deg)}
+  .fan .card:nth-child(3){transform:rotate(5deg)}
+  .fan .card:nth-child(4){transform:rotate(14deg) translateY(12px)}
+  .bigbtn{margin-top:20px;border:2px solid #fff2cf;border-radius:999px;padding:15px 46px;font-size:20px;font-weight:800;
+    letter-spacing:.18em;color:#3a1d00;background:linear-gradient(180deg,#ffe9a8,#f59b23);box-shadow:0 12px 30px rgba(245,155,35,.45)}
+  .ghostbtn{margin:20px 0 0 12px;border:1px solid var(--line);border-radius:999px;padding:14px 28px;font-size:16px;
+    color:var(--ink);background:transparent;letter-spacing:.12em}
+  .diff{display:flex;gap:10px;justify-content:center;margin-top:18px}
+  .diff button{border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--muted);border-radius:999px;padding:8px 20px;font-size:14px;letter-spacing:.1em}
+  .diff button.on{color:#3a1d00;background:var(--gold);font-weight:800}
+  .rules{text-align:left;font-size:15px;line-height:1.75;color:#e9dcc2;margin:16px auto 0;max-width:560px}
+  .rules b{color:var(--gold)}
+  .endTitle{font-size:58px!important}
+  .statsRow{display:flex;gap:34px;justify-content:center;margin-top:16px;color:var(--muted);font-size:14px;letter-spacing:.14em}
+  .statsRow b{display:block;font-size:28px;color:var(--ink)}
+  #floaters{position:fixed;inset:0;pointer-events:none;z-index:15}
+  .floater{position:absolute;font-size:30px;font-weight:800;color:#ff6a4a;text-shadow:0 2px 10px #000;animation:floatUp 1.1s ease forwards}
+  .floater.heal{color:#7dff9a}.floater.info{color:var(--gold);font-size:21px}
+  @keyframes floatUp{from{opacity:0;transform:translateY(8px) scale(.8)}25%{opacity:1}to{opacity:0;transform:translateY(-52px) scale(1.12)}}
+  #banner{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);z-index:14;font-size:44px;font-weight:800;
+    letter-spacing:.3em;color:var(--gold);text-shadow:0 4px 34px rgba(0,0,0,.8);pointer-events:none;opacity:0;transition:opacity .25s}
+  @media (max-width:900px){
+    .board{padding:2px 4px}.lane{gap:10px;min-height:150px}.slot,.card{width:104px;height:150px}
+    .hand .card{width:96px;height:146px}.heroMeta{min-width:150px}.hpbar{width:150px}.brand{font-size:18px}
+    .panel h1{font-size:40px}.enemyHand{display:none}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <div class="brand">EMBERFALL<small>DUEL OF THE NINTH TIDE</small></div>
+    <div class="turnpill" id="turnPill">ROUND <b>1</b> · YOUR TURN</div>
+    <button class="iconbtn" id="soundBtn" title="Sound on/off" aria-label="Toggle sound">♪</button>
+    <button class="iconbtn" id="restartBtn" title="Restart" aria-label="Restart game">↻</button>
+  </div>
+
+  <div class="heroRow">
+    <div class="portrait enemy" id="enemyPortrait" title="Tide Warden">🌊</div>
+    <div class="heroMeta">
+      <div class="heroName">Tide Warden <span>KEEPER OF THE DEEP</span></div>
+      <div class="hpbar"><div class="hpfill blue" id="enemyHpFill"></div></div>
+      <div class="hptext" id="enemyHpText"></div>
+    </div>
+    <div class="energy" id="enemyEnergy"></div>
+    <div class="enemyHand" id="enemyHand"></div>
+    <div class="pile">DECK<b id="enemyDeck">0</b></div>
+  </div>
+
+  <div class="board">
+    <div class="lane" id="enemyLane"></div>
+    <div class="divider">✦ &nbsp;THE NINTH TIDE&nbsp; ✦</div>
+    <div class="lane" id="playerLane"></div>
+  </div>
+
+  <div class="heroRow">
+    <div class="portrait player" id="playerPortrait" title="You, the Ember Keeper">🔥</div>
+    <div class="heroMeta">
+      <div class="heroName">Ember Keeper <span>THAT'S YOU</span></div>
+      <div class="hpbar"><div class="hpfill" id="playerHpFill"></div></div>
+      <div class="hptext" id="playerHpText"></div>
+    </div>
+    <div class="energy" id="playerEnergy"></div>
+    <div class="pile">DECK<b id="playerDeck">0</b></div>
+  </div>
+
+  <div class="hand" id="hand"></div>
+
+  <div class="controls">
+    <div id="log" role="status" aria-live="polite"></div>
+    <div class="hint">Click a glowing card to play · Keys 1–7 play · E ends turn</div>
+    <button id="endTurn">END TURN</button>
+  </div>
+</div>
+
+<div id="banner"></div>
+<div id="floaters"></div>
+
+<div class="overlay" id="titleScreen">
+  <div class="panel">
+    <h1>EMBERFALL</h1>
+    <h2>DUEL OF THE NINTH TIDE</h2>
+    <div class="fan" id="titleFan"></div>
+    <p>Nine tides drowned the lantern city. You keep the last ember.
+       Summon tide-beasts and ember spirits, spend your lantern-light wisely,
+       and bring the Tide Warden to zero before your light goes out.</p>
+    <div class="diff" id="diffRow">
+      <button data-diff="story">STORY</button>
+      <button data-diff="standard" class="on">STANDARD</button>
+      <button data-diff="storm">STORM</button>
+    </div>
+    <button class="bigbtn" id="startBtn">START DUEL</button>
+    <button class="ghostbtn" id="howBtn">HOW TO PLAY</button>
+    <div class="rules" id="rules" hidden>
+      <b>Play cards</b> — click a glowing card in your hand. Creatures take one of 3 lanes; spells resolve at once.<br>
+      <b>Attack</b> — click one of your ready creatures (green glow), then click an enemy creature or the Warden.<br>
+      <b>Lantern-light</b> — your energy refills each round and grows by 1, up to 6. Unspent light is lost.<br>
+      <b>Keywords</b> — <b>Swift</b> attacks the turn it arrives · <b>Guard</b> must be attacked first · <b>Ward</b> blocks the first damage it takes.<br>
+      <b>Win</b> — reduce the Tide Warden to 0 HP. If your deck runs out, the tide takes 1 more HP from you each draw.
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="endScreen" hidden>
+  <div class="panel">
+    <h1 class="endTitle" id="endTitle">VICTORY</h1>
+    <h2 id="endSub">THE EMBER STILL BURNS</h2>
+    <p id="endText"></p>
+    <div class="statsRow">
+      <div>ROUNDS<b id="statRounds">0</b></div>
+      <div>DAMAGE DEALT<b id="statDamage">0</b></div>
+      <div>CARDS PLAYED<b id="statCards">0</b></div>
+    </div>
+    <button class="bigbtn" id="againBtn">PLAY AGAIN</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* Emberfall — an original offline card duel. No network, no libraries. */
+const $=id=>document.getElementById(id);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let seed=(Date.now()%2147483647)||1;
+function rng(){seed=(seed*48271)%2147483647;return seed/2147483647}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+/* ---------- card pool: id, name, cn, cost, atk, hp, faction, icon, keyword, effect, text ---------- */
+const POOL=[
+ ['spark','Spark Sprite','',1,2,1,'ember','✦','swift',null,'Swift. A laugh, then a burn.'],
+ ['crab','Lantern Crab','',1,1,3,'tide','🦀','guard',null,'Guard. It carries the harbour light.'],
+ ['sprout','Thorn Sprout','',1,1,2,'thorn','🌱',null,['heal',2],'When played: heal your hero 2.'],
+ ['mote','Star Mote','',1,1,1,'star','★',null,['draw',1],'When played: draw a card.'],
+ ['fox','Ember Fox','',2,3,2,'ember','🦊',null,null,'Nine tails, all of them warm.'],
+ ['eel','Glass Eel','',2,2,3,'tide','〰','ward',null,'Ward. The first blow slides off.'],
+ ['stag','Moss Stag','',2,2,4,'thorn','🦌','guard',null,'Guard. Old as the drowned forest.'],
+ ['seer','Tide Seer','',2,1,3,'star','☾',null,['draw',1],'When played: draw a card.'],
+ ['imp','Cinder Imp','',3,4,2,'ember','♨','swift',null,'Swift. It arrives already running.'],
+ ['turtle','Reef Turtle','',3,2,6,'tide','🐢','guard',null,'Guard. A reef that learned to walk.'],
+ ['wolf','Briar Wolf','',3,3,4,'thorn','🐺',null,['buff',1],'When played: your other creatures get +1 attack.'],
+ ['comet','Comet Herald','',3,3,3,'star','☄',null,['dmgHero',2],'When played: deal 2 to the enemy hero.'],
+ ['golem','Furnace Golem','',4,5,5,'ember','♜',null,null,'It remembers every fire it ate.'],
+ ['kraken','Young Kraken','',4,4,6,'tide','🦑',null,['dmgAll',1],'When played: deal 1 to all enemy creatures.'],
+ ['elder','Root Elder','',4,3,7,'thorn','♣','guard',null,'Guard. When played: heal your hero 3.'],
+ ['oracle','Ninth Oracle','',4,2,5,'star','◉',null,['draw',2],'When played: draw 2 cards.'],
+ ['phoenix','Ash Phoenix','',5,6,4,'ember','🕊','swift',null,'Swift. Death is just a rumour to it.'],
+ ['levi','Tide Leviathan','',6,7,8,'tide','🐋',null,['dmgHero',3],'When played: deal 3 to the enemy hero.'],
+ ['flare','Lantern Flare','',2,null,null,'ember','✺',null,['spellDmg',3],'Spell: deal 3 to the enemy hero.'],
+ ['mend','Second Dawn','',2,null,null,'star','☀',null,['spellHeal',5],'Spell: heal your hero 5.'],
+ ['aegis','Harbour Aegis','',1,null,null,'tide','⛨',null,['spellShield',4],'Spell: gain 4 shield.'],
+ ['surge','Kindling Surge','',3,null,null,'thorn','♧',null,['spellBuff',2],'Spell: your creatures get +2 attack.'],
+];
+const BYID={}; for(const c of POOL) BYID[c[0]]={id:c[0],name:c[1],cn:c[2],cost:c[3],atk:c[4],hp:c[5],faction:c[6],icon:c[7],kw:c[8],effect:c[9],text:c[10],spell:c[4]===null};
+const RECIPE=[['spark',2],['crab',2],['sprout',2],['mote',2],['fox',2],['eel',2],['stag',2],['seer',1],
+ ['imp',2],['turtle',1],['wolf',2],['comet',1],['golem',1],['kraken',1],['elder',1],['oracle',1],
+ ['phoenix',1],['levi',1],['flare',2],['mend',1],['aegis',1],['surge',1]]; // 32 cards
+const ARTPOS={spark:'14% 96%',fox:'14% 96%',imp:'84% 74%',golem:'84% 70%',phoenix:'56% 14%',flare:'50% 62%',
+ crab:'86% 82%',eel:'52% 58%',turtle:'26% 92%',kraken:'80% 30%',levi:'26% 16%',aegis:'88% 58%',
+ sprout:'30% 78%',stag:'50% 34%',wolf:'72% 72%',elder:'50% 52%',surge:'50% 66%',
+ mote:'50% 30%',seer:'38% 44%',comet:'66% 30%',oracle:'50% 42%',mend:'50% 58%'};
+let uid=1;
+function makeCard(id){const b=BYID[id];return{...b,uid:uid++,curHp:b.hp,curAtk:b.atk,ready:false,wardUsed:false}}
+function buildDeck(){const d=[];for(const[id,n]of RECIPE)for(let i=0;i<n;i++)d.push(makeCard(id));return shuffle(d)}
+
+let S=null, difficulty='standard', soundOn=true, audioCtx=null, gameToken=0;
+function hero(hp){return{hp,maxHp:hp,shield:0,energy:3,maxEnergy:3,deck:buildDeck(),hand:[],board:[null,null,null],fatigue:0}}
+function newGame(){
+  gameToken++;
+  const enemyHp=difficulty==='story'?20:difficulty==='storm'?28:24;
+  S={player:hero(24),enemy:hero(enemyHp),round:1,turn:'player',selected:null,over:false,
+     stats:{damage:0,cards:0},log:'Your move. Play a glowing card, then attack.'};
+  for(let i=0;i<5;i++){draw(S.player,true);draw(S.enemy,true)}
+  $('titleScreen').hidden=true;$('endScreen').hidden=true;
+  banner('ROUND 1');render();
+}
+function draw(h,silent){
+  if(h.deck.length===0){h.fatigue++;damageHero(h,h.fatigue,null);if(!silent)log('The tide takes its toll: '+h.fatigue+' fatigue damage.');return}
+  if(h.hand.length>=7){h.deck.pop();if(!silent)log('A hand too full — a card drifts away.');return}
+  h.hand.push(h.deck.pop());
+}
+function log(msg){S.log=msg;renderLog()}
+function renderLog(){$('log').innerHTML=S?S.log:''}
+function banner(text){const b=$('banner');b.textContent=text;b.style.opacity=1;setTimeout(()=>b.style.opacity=0,900)}
+function floater(text,cls,x,y){const f=document.createElement('div');f.className='floater '+(cls||'');
+  f.textContent=text;f.style.left=(x||innerWidth/2)+'px';f.style.top=(y||innerHeight/2)+'px';
+  $('floaters').appendChild(f);setTimeout(()=>f.remove(),1150)}
+function beep(freq,dur,type){if(!soundOn)return;try{audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type||'sine';o.frequency.value=freq;
+  g.gain.setValueAtTime(.12,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+(dur||.15));
+  o.connect(g).connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+(dur||.15))}catch(e){}}
+function chord(notes){notes.forEach((n,i)=>setTimeout(()=>beep(n,.22,'triangle'),i*90))}
+
+function damageHero(h,amount,byPlayer){
+  let left=amount;
+  if(h.shield>0){const absorbed=Math.min(h.shield,left);h.shield-=absorbed;left-=absorbed}
+  h.hp-=left;
+  if(byPlayer)S.stats.damage+=left;
+  floater('-'+amount,'',h===S.enemy?innerWidth*.30:innerWidth*.30,h===S.enemy?110:innerHeight-300);
+  checkEnd();
+}
+function damageCreature(owner,card,amount){
+  if(card.kw==='ward'&&!card.wardUsed&&amount>0){card.wardUsed=true;log('<b>'+card.name+'</b> — Ward absorbs the blow.');return}
+  card.curHp-=amount;
+  if(card.curHp<=0){const i=owner.board.indexOf(card);if(i>=0)owner.board[i]=null;
+    log('<b>'+card.name+'</b> is swept away by the tide.');beep(160,.25,'sawtooth')}
+}
+function checkEnd(){
+  if(!S||S.over)return;
+  if(S.enemy.hp<=0||S.player.hp<=0){
+    S.over=true;const win=S.enemy.hp<=0;
+    setTimeout(()=>{ $('endTitle').textContent=win?'VICTORY':'DEFEAT';
+      $('endSub').textContent=win?'THE EMBER STILL BURNS':'THE TIDE TAKES THE LIGHT';
+      $('endText').textContent=win?'The Tide Warden bows beneath the ninth wave. The lantern city glows again — because you kept the last ember alive.'
+        :'The water closes over the lantern. But embers remember: shuffle, breathe, and duel again.';
+      $('statRounds').textContent=S.round;$('statDamage').textContent=S.stats.damage;$('statCards').textContent=S.stats.cards;
+      $('endScreen').hidden=false;chord(win?[523,659,784,1046]:[392,330,262,196]);
+    },650);
+  }
+}
+function applyEffect(owner,foe,card,byPlayer){
+  if(!card.effect)return;
+  const[kind,n]=card.effect;
+  if(kind==='heal'||kind==='spellHeal'){owner.hp=Math.min(owner.maxHp,owner.hp+n);floater('+'+n,'heal',innerWidth*.3,byPlayer?innerHeight-300:110);log('<b>'+card.name+'</b> restores '+n+' HP.')}
+  else if(kind==='draw'){for(let i=0;i<n;i++)draw(owner);log('<b>'+card.name+'</b> — draw '+n+'.')}
+  else if(kind==='dmgHero'||kind==='spellDmg'){log('<b>'+card.name+'</b> deals '+n+' to the enemy hero.');damageHero(foe,n,byPlayer)}
+  else if(kind==='dmgAll'){log('<b>'+card.name+'</b> splashes every enemy creature for '+n+'.');
+    [...foe.board].forEach(c=>{if(c)damageCreature(foe,c,n)})}
+  else if(kind==='buff'||kind==='spellBuff'){owner.board.forEach(c=>{if(c&&c!==card)c.curAtk+=n});
+    log('<b>'+card.name+'</b> — your creatures surge +'+n+' attack.')}
+  else if(kind==='spellShield'){owner.shield+=n;log('<b>'+card.name+'</b> — gain '+n+' shield.')}
+}
+function playCard(owner,foe,card,byPlayer){
+  owner.energy-=card.cost;
+  owner.hand.splice(owner.hand.indexOf(card),1);
+  if(byPlayer)S.stats.cards++;
+  if(card.spell){log('You cast <b>'+card.name+'</b>.');beep(880,.18,'triangle');applyEffect(owner,foe,card,byPlayer)}
+  else{
+    const slot=owner.board.indexOf(null);if(slot<0)return false;
+    card.ready=card.kw==='swift';owner.board[slot]=card;
+    log((byPlayer?'You summon ':'The Warden summons ')+'<b>'+card.name+'</b> ('+card.curAtk+'/'+card.curHp+').');
+    beep(byPlayer?523:330,.16,'triangle');
+    applyEffect(owner,foe,card,byPlayer);
+  }
+  render();return true;
+}
+function canPlay(h,card){return card.cost<=h.energy&&(card.spell||h.board.includes(null))}
+function guards(h){return h.board.filter(c=>c&&c.kw==='guard')}
+function attack(attackerOwner,defenderOwner,attacker,target,byPlayer){
+  attacker.ready=false;S.selected=null;
+  beep(220,.14,'square');
+  if(target==='hero'){log('<b>'+attacker.name+'</b> strikes the hero for '+attacker.curAtk+'.');
+    damageHero(defenderOwner,attacker.curAtk,byPlayer)}
+  else{log('<b>'+attacker.name+'</b> ('+attacker.curAtk+') clashes with <b>'+target.name+'</b> ('+target.curAtk+').');
+    damageCreature(defenderOwner,target,attacker.curAtk);
+    damageCreature(attackerOwner,attacker,target.curAtk)}
+  render();
+}
+
+/* ---------- player input ---------- */
+function onHand(card){
+  if(!S||S.over||S.turn!=='player')return;
+  if(!canPlay(S.player,card)){log(card.cost>S.player.energy?'Not enough lantern-light for <b>'+card.name+'</b>.':'Your lanes are full.');beep(180,.12,'square');return}
+  playCard(S.player,S.enemy,card,true);
+}
+function onBoard(side,card){
+  if(!S||S.over||S.turn!=='player'||!card)return;
+  if(side==='player'){
+    if(card.ready){S.selected=S.selected===card?null:card;
+      log(S.selected?'<b>'+card.name+'</b> ready — click an enemy creature or the Tide Warden.':'Selection cleared.');render()}
+    else log('<b>'+card.name+'</b> cannot attack yet.');
+  }else if(S.selected){
+    const g=guards(S.enemy);
+    if(g.length&&card.kw!=='guard'){log('A <b>Guard</b> blocks the way — attack it first.');return}
+    attack(S.player,S.enemy,S.selected,card,true);
+  }
+}
+function onEnemyHero(){
+  if(!S||S.over||S.turn!=='player'||!S.selected)return;
+  if(guards(S.enemy).length){log('A <b>Guard</b> blocks the way — attack it first.');return}
+  attack(S.player,S.enemy,S.selected,'hero',true);
+}
+async function endTurn(){
+  if(!S||S.over||S.turn!=='player')return;
+  S.turn='enemy';S.selected=null;log('The Tide Warden stirs…');banner('WARDEN');render();
+  const token=gameToken;await sleep(750);if(token!==gameToken)return;
+  const e=S.enemy,p=S.player;
+  if(S.round>1)e.maxEnergy=Math.min(6,e.maxEnergy+1);
+  e.energy=e.maxEnergy;draw(e);
+  e.board.forEach(c=>{if(c)c.ready=true});
+  render();await sleep(550);if(token!==gameToken||S.over)return;
+  // AI plays cards: spells when useful, biggest affordable creature first
+  let guardLoop=0;
+  while(guardLoop++<8&&!S.over){
+    const playable=e.hand.filter(c=>canPlay(e,c)).sort((a,b)=>b.cost-a.cost);
+    if(!playable.length)break;
+    const pick=playable.find(c=>!c.spell)||playable[0];
+    if(pick.spell&&(pick.effect[0]==='spellHeal'&&e.hp>e.maxHp-3))break;
+    playCard(e,p,pick,false);await sleep(700);if(token!==gameToken)return;
+  }
+  // AI attacks
+  for(const c of[...e.board]){
+    if(!c||!c.ready||S.over)continue;
+    const g=guards(p);
+    let target=null;
+    if(g.length)target=g[0];
+    else{
+      const killable=p.board.filter(x=>x&&x.curHp<=c.curAtk&&x.curAtk>=3);
+      target=(difficulty!=='story'&&killable.length&&rng()<.75)?killable[0]:'hero';
+    }
+    attack(e,p,c,target,false);await sleep(700);if(token!==gameToken)return;
+  }
+  if(S.over)return;
+  S.round++;S.turn='player';
+  const pl=S.player;pl.maxEnergy=Math.min(6,pl.maxEnergy+1);pl.energy=pl.maxEnergy;draw(pl);
+  pl.board.forEach(c=>{if(c)c.ready=true});
+  log('Round '+S.round+'. Your lantern-light refills to '+pl.energy+'.');
+  banner('ROUND '+S.round);beep(659,.16,'triangle');render();
+}
+
+/* ---------- rendering ---------- */
+function cardEl(card,opts){
+  opts=opts||{};
+  const el=document.createElement('div');
+  el.className='card '+card.faction+(opts.cls?' '+opts.cls:'');
+  if(card.curHp!==null&&card.curHp<card.hp)el.classList.add('hurt');
+  el.innerHTML='<div class="cost">'+card.cost+'</div>'
+    +(card.kw?'<div class="kw">'+card.kw.toUpperCase()+'</div>':'')
+    +'<div class="art" style="background-position:'+(ARTPOS[card.id]||'50% 40%')+'"><i>'+card.icon+'</i></div>'
+    +'<div class="name">'+card.name+'<small>'+card.faction.toUpperCase()+(card.spell?' SPELL':'')+'</small></div>'
+    +'<div class="text">'+card.text+'</div>'
+    +(card.spell?'<div class="stats" style="font-size:12px;justify-content:center"><span>SPELL</span></div>'
+      :'<div class="stats"><span>⚔ '+card.curAtk+'</span><span class="hp">♥ '+card.curHp+'</span></div>')
+    +(opts.key?'<div class="key">'+opts.key+'</div>':'');
+  if(opts.onClick)el.addEventListener('click',opts.onClick);
+  return el;
+}
+function energyEl(h){
+  let s='<span class="energyLabel">LIGHT</span>';
+  for(let i=0;i<h.maxEnergy;i++)s+='<div class="orb'+(i<h.energy?' on':'')+'"></div>';
+  return s+'<span class="hptext">'+h.energy+'/'+h.maxEnergy+'</span>';
+}
+function render(){
+  if(!S)return;
+  const p=S.player,e=S.enemy;
+  $('turnPill').innerHTML='ROUND <b>'+S.round+'</b> · '+(S.over?'DUEL OVER':S.turn==='player'?'YOUR TURN':'WARDEN TURN');
+  $('enemyHpFill').style.width=Math.max(0,e.hp/e.maxHp*100)+'%';
+  $('playerHpFill').style.width=Math.max(0,p.hp/p.maxHp*100)+'%';
+  $('enemyHpText').innerHTML='♥ <b>'+Math.max(0,e.hp)+'</b> / '+e.maxHp+(e.shield?' · <span class="shield">⛨ '+e.shield+' shield</span>':'');
+  $('playerHpText').innerHTML='♥ <b>'+Math.max(0,p.hp)+'</b> / '+p.maxHp+(p.shield?' · <span class="shield">⛨ '+p.shield+' shield</span>':'');
+  $('enemyEnergy').innerHTML=energyEl(e);$('playerEnergy').innerHTML=energyEl(p);
+  $('enemyDeck').textContent=e.deck.length;$('playerDeck').textContent=p.deck.length;
+  $('enemyHand').innerHTML=e.hand.map(()=>'<div class="cardback">✦</div>').join('');
+  $('enemyPortrait').className='portrait enemy'+(S.selected&&!guards(e).length?' targetable':'');
+  const lane=(id,owner,side)=>{
+    const box=$(id);box.innerHTML='';
+    owner.board.forEach(card=>{
+      if(!card){const s=document.createElement('div');s.className='slot';s.textContent='✦';box.appendChild(s);return}
+      let cls='';
+      if(side==='player'&&S.turn==='player'&&card.ready)cls+=' ready';
+      if(side==='player'&&!card.ready)cls+=' spent';
+      if(S.selected===card)cls+=' selected';
+      if(side==='enemy'&&S.selected&&(card.kw==='guard'||!guards(e).length))cls+=' targetable';
+      box.appendChild(cardEl(card,{cls,onClick:()=>onBoard(side,card)}));
+    });
+  };
+  lane('enemyLane',e,'enemy');lane('playerLane',p,'player');
+  const hand=$('hand');hand.innerHTML='';
+  p.hand.forEach((card,i)=>{
+    const playable=S.turn==='player'&&!S.over&&canPlay(p,card);
+    hand.appendChild(cardEl(card,{cls:playable?'playable':'unplayable',key:i+1,onClick:()=>onHand(card)}));
+  });
+  $('endTurn').disabled=S.turn!=='player'||S.over;
+  renderLog();
+}
+
+/* ---------- title fan, staging for screenshots, wiring ---------- */
+['phoenix','levi','elder','comet'].forEach(id=>$('titleFan').appendChild(cardEl(makeCard(id))));
+function stage(shot){
+  newGame();
+  const p=S.player,e=S.enemy;
+  const put=(h,id,ready)=>{const c=makeCard(id);c.ready=!!ready;h.board[h.board.indexOf(null)]=c;return c};
+  if(shot==='play'||shot==='win'||shot==='loss'){
+    put(e,'turtle');put(e,'kraken');put(e,'eel');
+    put(p,'fox',true);put(p,'golem',true);put(p,'stag');
+    p.hp=17;e.hp=13;p.shield=3;p.energy=5;p.maxEnergy=5;e.energy=2;e.maxEnergy=5;S.round=6;
+    p.hand=['phoenix','flare','oracle','aegis','wolf'].map(makeCard);
+    e.hand=['imp','comet','mend','seer'].map(makeCard);
+    S.log='Round 6 — your <b>Furnace Golem</b> is ready. Break the Reef Turtle, or go for the Warden?';
+    render();
+  }
+  if(shot==='win'){e.hp=0;S.stats={damage:24,cards:14};S.over=false;checkEnd()}
+  if(shot==='loss'){p.hp=0;S.stats={damage:11,cards:12};S.over=false;checkEnd()}
+  if(shot==='title'){$('titleScreen').hidden=false}
+}
+$('startBtn').addEventListener('click',()=>{chord([523,659,784]);newGame()});
+$('againBtn').addEventListener('click',newGame);
+$('restartBtn').addEventListener('click',()=>{if(S)newGame()});
+$('howBtn').addEventListener('click',()=>{$('rules').hidden=!$('rules').hidden});
+$('endTurn').addEventListener('click',endTurn);
+$('enemyPortrait').addEventListener('click',onEnemyHero);
+$('soundBtn').addEventListener('click',e=>{soundOn=!soundOn;e.target.textContent=soundOn?'♪':'∅';e.target.style.opacity=soundOn?1:.5});
+$('diffRow').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;difficulty=b.dataset.diff;
+  [...$('diffRow').children].forEach(x=>x.classList.toggle('on',x===b))});
+document.addEventListener('keydown',e=>{
+  if(!$('titleScreen').hidden&&(e.key==='Enter'||e.key===' ')){e.preventDefault();newGame();return}
+  if(!$('endScreen').hidden&&(e.key==='Enter'||e.key==='r'||e.key==='R')){newGame();return}
+  if(!S||S.over||S.turn!=='player')return;
+  if(e.key>='1'&&e.key<='7'){const c=S.player.hand[+e.key-1];if(c)onHand(c)}
+  else if(e.key==='e'||e.key==='E'||e.key==='Enter')endTurn();
+  else if(e.key==='Escape'){S.selected=null;render()}
+});
+const shot=new URLSearchParams(location.search).get('shot');
+if(shot)stage(shot);else{ // idle backdrop behind the title
+  S={player:hero(24),enemy:hero(24),round:1,turn:'player',selected:null,over:false,stats:{damage:0,cards:0},log:''};
+  for(let i=0;i<5;i++){draw(S.player,true);draw(S.enemy,true)}render();
+}
+</script>
+</body>
+</html>
