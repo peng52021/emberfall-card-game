@@ -1,3 +1,9 @@
+// Emberfall — Duel of the Ninth Tide, an original offline card duel: summon illustrated
+// creatures across three lanes, spend each round's Light, and break the Tide Warden before
+// the tide breaks you. Four factions (Ember, Tide, Thorn, Star), 22 cards, keywords
+// (Swift, Guard, Ward), spells, three AI difficulties, keyboard and mouse play, synthesized
+// sound, and title, victory and defeat screens — all in one static page, no network needed.
+//
 // A working best-game-01 entry (Node 22, standard library only): the game is this directory's
 // game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
 // modules, no library and no network request), and the program hands it in. It copies game/ and
@@ -19,6 +25,8 @@ import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
 import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTES, INDEX_HTML_MAX_BYTES, type DossierCaps } from './vendor/makefun-game.ts';
 
+const ENTRY_TITLE = 'Emberfall — Duel of the Ninth Tide';
+const ENTRY_TAGLINE = 'Break the Tide Warden before the ninth tide breaks you.';
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
@@ -43,6 +51,7 @@ try {
     join(out, 'dossier.json'),
     buildDossier(out, caps),
   );
+  console.log(`${ENTRY_TITLE}: dossier written. ${ENTRY_TAGLINE}`);
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
   // buildDossier stops at its first refusal; print every one, each path with the cap it is over, and exit 1. The
